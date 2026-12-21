@@ -59,18 +59,14 @@ publications <- read_excel("cv_data.xlsx", sheet = "publications") |>
 
 :::::: {.col-6 .left}
 
-# Awards and honours
- 
 ```{r}
 cv_entries |> 
   filter(type == 'awards', short_cv == "y") |> 
   mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>  
   select(year, what) |> 
-  kable()
+  cv_section("# Awards and honours")
 ```
 
-# Selected major grants
- 
 ```{r}
 cv_entries |>
   filter(type == 'major_grants', short_cv == "y") |>
@@ -78,31 +74,28 @@ cv_entries |>
                         glue("<span class='cv-entry-title'>{what}</span> ({additional_info2}), {where}"),
                         glue("<span class='cv-entry-title'>{what}</span> ({additional_info2}), {where}"))) |>
   select(year, what) |>
-  kable()
+  cv_section("# Selected major grants")
 ```
 
 ::::::
 
 :::::: {.col-6 .right}
 
-# Education
-
 ```{r}
 cv_entries |> 
   filter(type == 'education') |> 
   mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |> 
   select(year, what) |> 
-  kable()
+  cv_section("# Education")
 ```
 
-# Selected teaching experience
 ```{r}
 cv_entries |> 
   filter(type == 'teaching', short_cv == "y") |> 
   mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}<br>",
          "{additional_info}")) |> 
   select(year, what) |> 
-  kable()
+  cv_section("# Selected teaching experience")
 ```
 
 ::::::
@@ -110,67 +103,74 @@ cv_entries |>
 :::
 
 <!-- you might want to manually insert page breaks -->
-<br class="pageBreak" />
+```{r, results='asis'}
+if (with(cv_entries, any(
+  type == "prof-dev" |
+    (type %in% c("talk", "media", "talk-podcast", "talk-panel", "service") & short_cv == "y"),
+  na.rm = TRUE
+))) {
+  cat('<br class="pageBreak" />\n\n')
+}
+```
 
 ::: {.row .pagetwo}
 
 :::::: {.col-6 .left}
 
-# Selected talks {.talks}
 ```{r}
 cv_entries  |>  
   filter(type == 'talk', short_cv == "y") |> 
-  # add commas as appropriate
-  mutate(where = if_else(!is.na(where) & !is.na(institution), glue(", {where}"), where),
-         department = if_else(!is.na(department), glue(", {department}"), department),
-         additional_info = if_else(!is.na(additional_info), glue(", {additional_info}"), "")) |> 
-  # add slide and video links
-  mutate(slides = if_else(!is.na(slides), glue("<a href={slides}>Slides</a>"), ""),
-         video = if_else(!is.na(video), glue("<a href={video}>Video</a>"), "")) |> 
-  # put it all together
-  mutate(what = glue("<span class='cv-entry-title'>{institution}{where}</span>{department}{additional_info}<br>",
-                      "<span style='display:inline-block;' class='talk-title'>{what}</span>", 
-                     .na = "")) |> 
-  select(year, what) |> 
-  kable()
+  cv_section("# Selected talks {.talks}", prepare = function(rows) {
+    rows |>
+      # add commas as appropriate
+      mutate(where = if_else(!is.na(where) & !is.na(institution), glue(", {where}"), where),
+             department = if_else(!is.na(department), glue(", {department}"), department),
+             additional_info = if_else(!is.na(additional_info), glue(", {additional_info}"), "")) |>
+      # add slide and video links
+      mutate(slides = if_else(!is.na(slides), glue("<a href={slides}>Slides</a>"), ""),
+             video = if_else(!is.na(video), glue("<a href={video}>Video</a>"), "")) |>
+      # put it all together
+      mutate(what = glue("<span class='cv-entry-title'>{institution}{where}</span>{department}{additional_info}<br>",
+                          "<span style='display:inline-block;' class='talk-title'>{what}</span>",
+                         .na = "")) |>
+      select(year, what)
+  })
 ```
 
 ::::::
 
 :::::: {.col-6 .right}
 
-# Selected media & panels
 ```{r}
 cv_entries |> 
   filter(type == 'media' | type == 'talk-podcast' | type == 'talk-panel') |>
   filter(short_cv == "y") |> 
   # format the translation
-  mutate(what_translation = if_else(!is.na(what_translation), glue("({what_translation})"), what_translation)) |> 
-  replace_na(list(what_translation = "")) |> 
+  mutate(what_translation = if_else(!is.na(what_translation), glue("({what_translation})"), "")) |>
   # put it all together
   mutate(what = glue("<span class='cv-entry-title'>{where}</span>, {what} *{what_translation}*")) |>
   select(year, what) |> 
-  kable()
+  cv_section("# Selected media & panels")
 ```
 
-# Professional development {.prof-dev}
 ```{r}
 cv_entries |> 
   filter(type == 'prof-dev') |> 
   mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |> 
   select(year, what) |> 
-  kable()
+  cv_section("# Professional development {.prof-dev}")
 ```
 
-# Selected service
 ```{r}
 cv_entries |> 
   filter(type == 'service', short_cv == "y") |> 
-  mutate(where = if_else(!is.na(url), glue("[{where}]({url})"), where)) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{what}</span> {where}")) |>
-  arrange(desc(date_end), desc(date)) |> 
-  select(year, what) |> 
-  kable()
+  cv_section("# Selected service", prepare = function(rows) {
+    rows |>
+      mutate(where = if_else(!is.na(url), glue("[{where}]({url})"), where)) |>
+      mutate(what = glue("<span class='cv-entry-title'>{what}</span> {where}")) |>
+      arrange(desc(date_end), desc(date)) |>
+      select(year, what)
+  })
 ```
 
 ::::::
