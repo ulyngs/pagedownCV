@@ -66,3 +66,25 @@ replace_first_names_in_author_list_with_initial_and_dot <- function(authors){
   authors_split[[1]] %>% purrr::map_chr(replace_first_name_with_initial_and_dot) %>%
     paste0(collapse = ", ")
 }
+
+
+# Render a heading and its table together only when some rows are selected.
+cv_section <- function(entries, heading, ..., prepare = identity, table = knitr::kable) {
+  if (!nrow(entries)) {
+    return(invisible(NULL))
+  }
+
+  rendered <- knitr::knit_print(table(prepare(entries), ...))
+  knitr::asis_output(
+    paste0("\n\n", heading, "\n\n", paste(rendered, collapse = "\n"), "\n\n"),
+    meta = attr(rendered, "knit_meta")
+  )
+}
+
+
+# Group headings have no table of their own.
+cv_heading <- function(heading, show) {
+  if (show) {
+    knitr::asis_output(paste0("\n\n", heading, "\n\n"))
+  }
+}

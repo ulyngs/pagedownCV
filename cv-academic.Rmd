@@ -66,7 +66,6 @@ Since 2018, I have shared materials, analysis scripts, and data for all my first
 :::
 
 ::: {.cv-entries}
-## Research positions
 ```{r}
 cv_entries |>  
   filter(type == 'research_positions', is.na(exclude)) |> 
@@ -74,12 +73,11 @@ cv_entries |>
                      "{where}"
                      )) |>  
   select(year, what) |> 
-  kable()
+  cv_section("## Research positions")
 ```
 
 
 
-## Education
 ```{r}
 cv_entries |> 
   filter(type == 'education') |> 
@@ -87,10 +85,9 @@ cv_entries |>
                       "{additional_info}<br>",
                       "<span class='thesis-title'>{additional_info2}</span>")) |> 
   select(year, what) |> 
-  kable()
+  cv_section("## Education")
 ```
 
-## Major grants and funding
 ```{r}
 cv_entries |>
   filter(type == 'major_grants') |>
@@ -99,22 +96,27 @@ cv_entries |>
                         glue("<span class='cv-entry-title'>{what}</span> ({additional_info2}), {where}.<br>{additional_info}"))) |>
   select(year, what) |>
   manual_page_break_after_row("what", "Impact Acceleration") |> 
-  kable()
+  cv_section("## Major grants and funding")
 ```
 
-## Awards & honours
 ```{r}
 cv_entries |> 
   filter(type == 'awards') |> 
   mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>  
   blank_year_when_repeated() |> 
   select(year, what) |> 
-  kable()
+  cv_section("## Awards & honours")
 ```
 
 
-## Publications {.three-split}
+```{r}
+cv_heading("## Publications {.three-split}", any(publications$type %in% c(
+  "conference paper", "journal article", "book chapter", "extended abstract", "workshop paper"
+)))
+```
 
+```{r}
+conference_heading <- r"(
 :::::: {.grid-container-publications}
 ::::::::: {.conference-publication-heading}
 <h3>Conference publications <br><span class="review-note">(fully reviewed, archival)</span></h3>
@@ -126,8 +128,8 @@ cv_entries |>
 ::::::
 
 <br class="pageBreak">
+)"
 
-```{r}
 publications_formatted <- publications |> 
   mutate(authors = map_chr(authors, replace_first_names_in_author_list_with_initial_and_dot), # e.g. U. Lyngs instead of Ulrik Lyngs
          authors = str_replace(authors, "U\\. Lyngs", "*U\\. Lyngs*"))    # make my name italic
@@ -149,11 +151,9 @@ publications_formatted |>
   blank_year_when_repeated() |> 
   select(year, number, citation) |>
   manual_page_break_after_row("citation", "Third party tracking") |> 
-  knitr::kable()
+  cv_section(conference_heading)
 ```
 
-
-<h3>Journal articles <span class="review-note">(fully reviewed, archival)</span></h3>
 
 ```{r}
 publications_formatted |>
@@ -164,12 +164,10 @@ publications_formatted |>
   add_leading_zeroes_and_letter("J") |> 
   blank_year_when_repeated() |>
   select(year, number, citation) |>
-  knitr::kable()
+  cv_section('<h3>Journal articles <span class="review-note">(fully reviewed, archival)</span></h3>')
 ```
 
 
-
-### Book chapters
 
 ```{r}
 publications_formatted |> 
@@ -180,11 +178,9 @@ publications_formatted |>
   add_leading_zeroes_and_letter("B") |> 
   blank_year_when_repeated() |>
   select(year, number, citation) |>
-  knitr::kable()
+  cv_section("### Book chapters")
 
 ```
-
-<h3>Extended abstracts and workshop papers <br><span class="review-note">(lightly reviewed)</span></h3>
 
 ```{r}
 publications_formatted |>
@@ -196,43 +192,47 @@ publications_formatted |>
   blank_year_when_repeated() |>
   select(year, number, citation) |>
   manual_page_break_after_row("citation", "Designing to Support Autonomy") |> 
-  knitr::kable()
+  cv_section('<h3>Extended abstracts and workshop papers <br><span class="review-note">(lightly reviewed)</span></h3>')
 ```
 
-## Publicly available research code & data
 ```{r}
-pubs_w_number <- publications |> 
-  select(type, authors, date, year, title, materials) |> 
-  mutate(inclusive_type = if_else(type == "workshop paper" | type == "extended abstract", "abstract", type)) |> 
-  group_by(inclusive_type) |> 
-  arrange(date) |> 
-  mutate(number = row_number(),
-         number = case_when(
-           inclusive_type == "conference paper" ~ glue("[C{number}]"),
-           inclusive_type == "journal article" ~ glue("[J{number}]"),
-           inclusive_type == "abstract" ~ glue("[A{number}]"),
-           TRUE ~ ""
-         ))
+cv_entries |>
+  filter(type == 'open_research' & is.na(exclude)) |>
+  cv_section("## Publicly available research code & data", prepare = function(rows) {
+    pubs_w_number <- publications |>
+      select(type, authors, date, year, title, materials) |>
+      mutate(title = as.character(title),
+             inclusive_type = if_else(type %in% c("workshop paper", "extended abstract"),
+                                      "abstract", as.character(type))) |>
+      group_by(inclusive_type) |>
+      arrange(date) |>
+      mutate(number = row_number(),
+             number = case_when(
+               inclusive_type == "conference paper" ~ glue("[C{number}]"),
+               inclusive_type == "journal article" ~ glue("[J{number}]"),
+               inclusive_type == "abstract" ~ glue("[A{number}]"),
+               TRUE ~ ""
+             ))
 
-public_code <- cv_entries |> 
-  filter(type == 'open_research' & is.na(exclude)) |> 
-  select(what, additional_info) |> 
-  rename(title = additional_info) |> 
-  left_join(pubs_w_number)
-
-public_code |> 
-  mutate(what = glue("<span class='cv-entry-title'>{what} {number}</span><br>", 
-                      "{authors}<br>",
-                      "{materials}")) |> 
-  arrange(desc(date)) |> 
-  select(year, what) |> 
-  blank_year_when_repeated() |> 
-  manual_page_break_after_row("what", "Before and after GDPR") |>
-  kable()
+    rows |>
+      transmute(what, title = as.character(additional_info)) |>
+      left_join(pubs_w_number, by = "title") |>
+      mutate(what = glue("<span class='cv-entry-title'>{what} {number}</span><br>",
+                         "{authors}<br>", "{materials}")) |>
+      arrange(desc(date)) |>
+      select(year, what) |>
+      blank_year_when_repeated() |>
+      manual_page_break_after_row("what", "Before and after GDPR")
+  })
 ```
 
-## Research dissemination
-### Press
+```{r}
+cv_heading("## Research dissemination", with(cv_entries, any(
+  type %in% c("media", "talk-podcast", "talk-panel", "poster", "pop-writing") |
+    (type == "talk" & is.na(exclude)),
+  na.rm = TRUE
+)))
+```
 ```{r}
 cv_entries |> 
   filter(type == 'media') |>
@@ -241,26 +241,28 @@ cv_entries |>
     glue("<span class='cv-entry-title'>{where}</span>, {what} (*{what_translation}*)"))) |>
   #manual_page_break_after_row("what", "Kortsluttet") |> 
   select(year, what) |> 
-  kable()
+  cv_section("### Press")
 ```
 
 
 
-### Podcasts {.three-split}
 ```{r}
 cv_entries |> 
   filter(type == 'talk-podcast') |> 
-  mutate(what_translation = ifelse(!is.na(what_translation), str_c("(", what_translation, ")"), what_translation)) |> 
-  replace_na(list(what_translation = "")) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{where}</span>, {what} <span class='cv-entry-translation'>{what_translation}</span>")) |>
-  add_leading_zeroes_and_letter("Pod") |> 
-  blank_year_when_repeated() |> 
-  select(year, number, what) |> 
-  knitr::kable()
-
+  cv_section("### Podcasts {.three-split}", prepare = function(rows) {
+    rows |>
+      mutate(what_translation = ifelse(!is.na(what_translation), str_c("(", what_translation, ")"), what_translation)) |>
+      replace_na(list(what_translation = "")) |>
+      mutate(what = glue("<span class='cv-entry-title'>{where}</span>, {what} <span class='cv-entry-translation'>{what_translation}</span>")) |>
+      add_leading_zeroes_and_letter("Pod") |>
+      blank_year_when_repeated() |>
+      select(year, number, what)
+  })
 ```
 
 
+```{r}
+talks_heading <- r"(
 <br class="pageBreak">
 
 ### Talks {.three-split}
@@ -268,66 +270,66 @@ cv_entries |>
 :::::: {.conference-presentations-omitted}
 All first-authored conference publications listed above were also presented as talks at their respective conferences and are not listed again in this section.
 ::::::
+)"
 
-```{r}
 cv_entries |> 
   filter(type == 'talk', is.na(exclude)) |> 
-  # add commas as appropriate
-  mutate(where = if_else(!is.na(where) & !is.na(institution), glue(", {where}"), where),
-         department = if_else(!is.na(department), glue(", {department}"), department),
-         slides = if_else(!is.na(slides), glue("<a href={slides}>Slides</a>"), ""),
-         video = if_else(!is.na(video), glue("<a href={video}>Video</a>"), "")) |>
-  mutate(additional_info = if_else(!is.na(additional_info), glue(", {additional_info}"), "")) |> 
-  mutate(what_translation = ifelse(!is.na(what_translation), str_c("(", what_translation, ")"), what_translation)) |> 
-  replace_na(list(what_translation = "")) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{institution}{where}</span>{department}{additional_info}<br>",
-                      "<span style='display:inline-block;' class='talk-title'>{what}</span> <span class='cv-entry-translation'>{what_translation}</span>", 
-                     .na = "")) |> 
-  add_leading_zeroes_and_letter("T") |> 
-  blank_year_when_repeated() |> 
-  select(year, number, what) |> 
-  manual_page_break_after_row("what", "dvanced Visual Interfaces") |> 
-  manual_page_break_after_row("what", "nline lecture series") |> 
-  manual_page_break_after_row("what", "Distraction and Self-Regulation in Social Machines") |>
-  knitr::kable()
-
+  cv_section(talks_heading, prepare = function(rows) {
+    rows |>
+      # add commas as appropriate
+      mutate(where = if_else(!is.na(where) & !is.na(institution), glue(", {where}"), where),
+             department = if_else(!is.na(department), glue(", {department}"), department),
+             slides = if_else(!is.na(slides), glue("<a href={slides}>Slides</a>"), ""),
+             video = if_else(!is.na(video), glue("<a href={video}>Video</a>"), "")) |>
+      mutate(additional_info = if_else(!is.na(additional_info), glue(", {additional_info}"), "")) |>
+      mutate(what_translation = ifelse(!is.na(what_translation), str_c("(", what_translation, ")"), what_translation)) |>
+      replace_na(list(what_translation = "")) |>
+      mutate(what = glue("<span class='cv-entry-title'>{institution}{where}</span>{department}{additional_info}<br>",
+                          "<span style='display:inline-block;' class='talk-title'>{what}</span> <span class='cv-entry-translation'>{what_translation}</span>",
+                         .na = "")) |>
+      add_leading_zeroes_and_letter("T") |>
+      blank_year_when_repeated() |>
+      select(year, number, what) |>
+      manual_page_break_after_row("what", "dvanced Visual Interfaces") |>
+      manual_page_break_after_row("what", "nline lecture series") |>
+      manual_page_break_after_row("what", "Distraction and Self-Regulation in Social Machines")
+  })
 ```
 
-### Discussion panels {.three-split}
 ```{r}
 cv_entries |> 
   filter(type == 'talk-panel') |>
-  mutate(additional_info = if_else(is.na(additional_info), "", additional_info)) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{where}</span>, {what},  {additional_info}")) |>
-  add_leading_zeroes_and_letter("D") |> 
-  blank_year_when_repeated() |> 
-  select(year, number, what) |> 
-  knitr::kable()
-
+  cv_section("### Discussion panels {.three-split}", prepare = function(rows) {
+    rows |>
+      mutate(additional_info = if_else(is.na(additional_info), "", additional_info)) |>
+      mutate(what = glue("<span class='cv-entry-title'>{where}</span>, {what},  {additional_info}")) |>
+      add_leading_zeroes_and_letter("D") |>
+      blank_year_when_repeated() |>
+      select(year, number, what)
+  })
 ```
 
 
 
-### Poster presentations {.three-split}
 ```{r}
 cv_entries |> 
   filter(type == 'poster') |>
-  mutate(where = if_else(!is.na(where) & !is.na(institution), glue(", {where}"), where),
-         department = if_else(!is.na(department), glue(", {department}"), department)) |>
-  mutate(additional_info = if_else(!is.na(additional_info), glue(", {additional_info}"), "")) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{institution}{where}</span>{department}{additional_info}<br>",
-                      "<span style='display:inline-block;' class='talk-title'>{what}</span>", 
-                     .na = "")) |> 
-  add_leading_zeroes_and_letter("P") |> 
-  blank_year_when_repeated() |> 
-  select(year, number, what) |>
-  manual_page_break_after_row("what", "2018 CHI Conference") |> 
-  knitr::kable()
-
+  cv_section("### Poster presentations {.three-split}", prepare = function(rows) {
+    rows |>
+      mutate(where = if_else(!is.na(where) & !is.na(institution), glue(", {where}"), where),
+             department = if_else(!is.na(department), glue(", {department}"), department)) |>
+      mutate(additional_info = if_else(!is.na(additional_info), glue(", {additional_info}"), "")) |>
+      mutate(what = glue("<span class='cv-entry-title'>{institution}{where}</span>{department}{additional_info}<br>",
+                          "<span style='display:inline-block;' class='talk-title'>{what}</span>",
+                         .na = "")) |>
+      add_leading_zeroes_and_letter("P") |>
+      blank_year_when_repeated() |>
+      select(year, number, what) |>
+      manual_page_break_after_row("what", "2018 CHI Conference")
+  })
 ```
 
 
-### Blog posts {.three-split}
 ```{r}
 cv_entries |> 
   filter(type == 'pop-writing') |>
@@ -335,13 +337,12 @@ cv_entries |>
   add_leading_zeroes_and_letter("B") |> 
   blank_year_when_repeated() |> 
   select(year, number, what) |> 
-  knitr::kable()
+  cv_section("### Blog posts {.three-split}")
 ```
 
 
 <!-- <br class="pageBreak"> -->
 
-## Teaching experience
 ```{r}
 cv_entries |> 
   filter(type == 'teaching') |> 
@@ -349,79 +350,88 @@ cv_entries |>
          "{additional_info}")) |> 
   select(year, what) |> 
   manual_page_break_after_row("what", "Instructor, Digital Humanities") |>
-  kable()
+  cv_section("## Teaching experience")
 ```
 
 <!-- <br class="pageBreak"> -->
 
-## Software
-### R packages
+```{r}
+cv_heading("## Software", with(cv_entries, any(
+  type %in% c("software-rstats", "software-browser-extensions") & is.na(exclude)
+)))
+```
 ```{r}
 cv_entries |> 
   filter(type == 'software-rstats' & is.na(exclude)) |> 
-  replace_na(list(where = "", additional_info = "")) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
-  arrange(desc(year)) |> 
-  mutate(row_number = row_number()) |> 
-  select(year, what) |> 
-  kable()
+  cv_section("### R packages", prepare = function(rows) {
+    rows |>
+      replace_na(list(where = "", additional_info = "")) |>
+      mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
+      arrange(desc(year)) |>
+      mutate(row_number = row_number()) |>
+      select(year, what)
+  })
 ```
 
 <!-- <br class="pageBreak"> -->
 
-### Apps
 ```{r}
 cv_entries |> 
   filter(type == 'software-browser-extensions' & is.na(exclude)) |> 
-  replace_na(list(where = "", additional_info = "")) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
-  arrange(desc(date_end), desc(date)) |> 
-  mutate(row_number = row_number()) |> 
-  select(year, what) |> 
-  kable()
-
+  cv_section("### Apps", prepare = function(rows) {
+    rows |>
+      replace_na(list(where = "", additional_info = "")) |>
+      mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
+      arrange(desc(date_end), desc(date)) |>
+      mutate(row_number = row_number()) |>
+      select(year, what)
+  })
 ```
 
 
-## Service
 ```{r}
 cv_entries |> 
   filter(type == 'service') |> 
-  mutate(where = if_else(!is.na(url), glue("[{where}]({url})"), where)) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{what}</span> {where}")) |>
-  arrange(desc(date_end), desc(date)) |> 
-  select(year, what) |> 
-  # manual_page_break_after_row("what", "DPhil representative in the Computer Science Graduate Society") |> 
-  kable()
+  cv_section("## Service", prepare = function(rows) {
+    rows |>
+      mutate(where = if_else(!is.na(url), glue("[{where}]({url})"), where)) |>
+      mutate(what = glue("<span class='cv-entry-title'>{what}</span> {where}")) |>
+      arrange(desc(date_end), desc(date)) |>
+      select(year, what)
+      # manual_page_break_after_row("what", "DPhil representative in the Computer Science Graduate Society")
+  })
 ```
 
 
 <!-- <br class="pageBreak"> -->
 
-## Selected work experience
 ```{r}
 cv_entries |> 
   filter(type == 'work', is.na(one_column_paged)) |> 
-  mutate(additional_info = replace_na(additional_info, "")) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}<br>",
-                     "{additional_info}")) |> 
-  select(year, what) |>
-  #manual_page_break_after_row("what", "RoboTIPS") |> 
-  kable()
+  cv_section("## Selected work experience", prepare = function(rows) {
+    rows |>
+      mutate(additional_info = replace_na(additional_info, "")) |>
+      mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}<br>",
+                         "{additional_info}")) |>
+      select(year, what)
+      #manual_page_break_after_row("what", "RoboTIPS")
+  })
 ```
 
-<br class="pageBreak">
+```{r, results='asis'}
+if (any(cv_entries$type %in% c("prof-dev", "minor_grants", "volunteering"))) {
+  cat('<br class="pageBreak">\n\n')
+}
+```
 
-## Professional development
 ```{r}
 cv_entries |> 
   filter(type == 'prof-dev') |> 
   mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
   select(year, what) |> 
-  kable()
+  cv_section("## Professional development")
 ```
 
-## Minor grants and funding
 ```{r}
 cv_entries |>
   filter(type == 'minor_grants') |>
@@ -432,12 +442,11 @@ cv_entries |>
   blank_year_when_repeated() |> 
   select(year, what) |>
   # manual_page_break_after_row("what", "US research travel") |>
-  kable()
+  cv_section("## Minor grants and funding")
 ```
 
 <!-- <br class="pageBreak"> -->
 
-## Personal skills & volunteering {.packages}
 ```{r}
 cv_entries |>
   filter(type == 'volunteering') |>
@@ -446,7 +455,7 @@ cv_entries |>
   arrange(desc(date), desc(date_end)) |> 
   select(year, what) |>
   manual_page_break_after_row("what", "Head of Entertainment") |>
-  kable()
+  cv_section("## Personal skills & volunteering {.packages}")
 ```
 
 :::

@@ -33,18 +33,25 @@ My **personal interests** include backpacking, samatha meditation, dancing (Cuba
 
 [`r fa("download")` CV as PDF](https://ulriklyngs.com/pdfs/academic_cv.pdf)
 
-# Academia {.domain-header}
-##  Research positions
+```{r}
+cv_heading("# Academia {.domain-header}", with(cv_entries, any(
+  (type == "research_positions" & is.na(exclude)) |
+  type %in% c("education", "talk", "poster", "media", "teaching", "service") |
+  (type == "awards" & (is.na(website) | website != "n")) |
+  (type %in% c("minor_grants", "major_grants") & is.na(exclude) &
+     (is.na(website) | website != "n")),
+  na.rm = TRUE
+)))
+```
 ```{r}
 cv_entries |>  
   filter(type == 'research_positions', is.na(exclude)) |>
   mutate(what = str_c("<span class='cv-entry-title'>", what, "</span><br>", 
                       where)) |> 
   select(year, what) |> 
-  kable(escape = FALSE)
+  cv_section("##  Research positions", escape = FALSE)
 ```
 
-## Education
 ```{r}
 cv_entries |> 
   filter(type == 'education') |> 
@@ -52,11 +59,10 @@ cv_entries |>
                       "<br>", additional_info,
                       "<br>", additional_info2)) |> 
   select(year, what) |> 
-  kable(escape = FALSE)
+  cv_section("## Education", escape = FALSE)
 
 ```
 
-## Awards and honours
 ```{r}
 cv_entries |> 
   filter(type == 'awards') |>
@@ -68,10 +74,9 @@ cv_entries |>
   ) |> 
   blank_year_when_repeated() |> 
   select(year, what) |> 
-  kable(align = c("l", "l"), escape = FALSE)
+  cv_section("## Awards and honours", align = c("l", "l"), escape = FALSE)
 ```
  
-## Grants and funding
 ```{r}
 cv_entries |> 
   filter(type == 'minor_grants' | type == 'major_grants',
@@ -85,12 +90,14 @@ cv_entries |>
   arrange(date_end) |> 
   blank_year_when_repeated() |> 
   select(year, what) |> 
-  kable(align = c("l", "l"), escape = FALSE) 
+  cv_section("## Grants and funding", align = c("l", "l"), escape = FALSE)
 ```
 
 
-## Research dissemination {.tabset .output-header}
-### Talks
+```{r}
+cv_heading("## Research dissemination {.tabset .output-header}",
+           any(cv_entries$type %in% c("talk", "poster", "media")))
+```
 ```{r}
 cv_entries |> 
   filter(type == 'talk') |> 
@@ -101,33 +108,29 @@ cv_entries |>
   mutate(date = str_c(year(date),
                       ", ",
                       month(date, label = TRUE))) |> 
-  datatable(rownames = FALSE, escape = FALSE, class = 'row-border', options = list(
+  cv_section("### Talks", table = DT::datatable, rownames = FALSE, escape = FALSE, class = 'row-border', options = list(
   pageLength = 10
 ))
 
 ```
 
-### Posters {.posters}
 ```{r}
 cv_entries |> 
   filter(type == 'poster') |>
   mutate(what = str_c("*", what, "*, ", where)) |> 
   select(year, what) |> 
   arrange(desc(year)) |> 
-  kable()
+  cv_section("### Posters {.posters}")
 ```
 
-### Media {.media}
 ```{r}
 cv_entries |> 
   filter(type == 'media') |>
   select(year, what) |> 
-  kable()
+  cv_section("### Media {.media}")
 ```
 
 
-
-## Teaching experience
 
 ```{r}
 cv_entries |> 
@@ -136,11 +139,10 @@ cv_entries |>
     str_c("<span class='cv-entry-title'>", what, "</span><br class='work-break'>", where, "<br>", additional_info),
     str_c("<span class='cv-entry-title'>", what, "</span><br class='work-break'>", where))) |> 
   select(year, what) |> 
-  kable(escape = FALSE)
+  cv_section("## Teaching experience", escape = FALSE)
   
 ```
 
-## Service
 ```{r}
 cv_entries |> 
   filter(type == 'service') |> 
@@ -154,76 +156,90 @@ cv_entries |>
                       where))) |> 
   arrange(desc(date_end), desc(date)) |> 
   select(year, what) |> 
-  kable(escape = FALSE)
+  cv_section("## Service", escape = FALSE)
 
 ```
 
 
-# Work
-## Selected employments
+```{r}
+cv_heading("# Work", with(cv_entries, any(
+  (type == "work" & is.na(website)) | type == "prof-dev", na.rm = TRUE
+)))
+```
 ```{r}
 cv_entries |> 
   filter(type == 'work', is.na(website)) |> 
-  mutate(additional_info = replace_na(additional_info, "")) |> 
-  mutate(what = str_c("<span class='cv-entry-title'>", what, "</span><br class='work-break'>", where, "<br>", additional_info)) |> 
-  arrange(desc(date)) |> 
-  select(year, what) |> 
-  kable(escape = FALSE)
+  cv_section("## Selected employments", escape = FALSE, prepare = function(rows) {
+    rows |>
+      mutate(additional_info = replace_na(additional_info, "")) |>
+      mutate(what = str_c("<span class='cv-entry-title'>", what, "</span><br class='work-break'>", where, "<br>", additional_info)) |>
+      arrange(desc(date)) |>
+      select(year, what)
+  })
 ```
 
-## Professional development
 ```{r}
 cv_entries |> 
   filter(type == 'prof-dev') |> 
   mutate(what = str_c("<span class='cv-entry-title'>", what, "</span>, ", where)) |> 
   select(year, what) |> 
-  kable(align = c("l", "l"), escape = FALSE)
+  cv_section("## Professional development", align = c("l", "l"), escape = FALSE)
 ```
 
-# Technical
-## Skills
+```{r}
+cv_heading("# Technical", with(cv_entries, any(
+  type == "technical" |
+    (type %in% c("software-rstats", "software-browser-extensions") & is.na(exclude)),
+  na.rm = TRUE
+)))
+```
 ```{r}
 cv_entries |> 
   filter(type == 'technical') |> 
-  mutate(icon = case_when(
-    str_detect(what, "data analysis") ~ "chart-bar",
-    str_detect(what, "research") ~ "flask",
-    str_detect(what, "Web") ~ "laptop"
-  )) |> 
-  rowwise() |> 
-  mutate(what = str_c(fa(icon), "&nbsp;<span class='cv-entry-title'>", what, "</span> ", additional_info)) |> 
-  select(type, what) |> 
-  mutate(type = "") |> 
-  kable(escape=FALSE)
+  cv_section("## Skills", escape=FALSE, prepare = function(rows) {
+    rows |>
+      mutate(icon = case_when(
+        str_detect(what, "data analysis") ~ "chart-bar",
+        str_detect(what, "research") ~ "flask",
+        str_detect(what, "Web") ~ "laptop"
+      )) |>
+      rowwise() |>
+      mutate(what = str_c(fa(icon), "&nbsp;<span class='cv-entry-title'>", what, "</span> ", additional_info)) |>
+      select(type, what) |>
+      mutate(type = "")
+  })
 ```
 
-## R packages
 ```{r}
 cv_entries |> 
   filter(type == 'software-rstats' & is.na(exclude)) |> 
-  replace_na(list(where = "", additional_info = "")) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
-  arrange(desc(year)) |> 
-  mutate(row_number = row_number()) |> 
-  select(year, what) |> 
-  kable(escape=FALSE)
+  cv_section("## R packages", escape=FALSE, prepare = function(rows) {
+    rows |>
+      replace_na(list(where = "", additional_info = "")) |>
+      mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
+      arrange(desc(year)) |>
+      mutate(row_number = row_number()) |>
+      select(year, what)
+  })
 ```
 
-## Apps
 ```{r}
 cv_entries |> 
   filter(type == 'software-browser-extensions' & is.na(exclude)) |> 
-  replace_na(list(where = "", additional_info = "")) |> 
-  mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
-  arrange(desc(year)) |> 
-  mutate(row_number = row_number()) |> 
-  select(year, what) |> 
-  kable(escape=FALSE)
+  cv_section("## Apps", escape=FALSE, prepare = function(rows) {
+    rows |>
+      replace_na(list(where = "", additional_info = "")) |>
+      mutate(what = glue("<span class='cv-entry-title'>{what}</span>, {where}")) |>
+      arrange(desc(year)) |>
+      mutate(row_number = row_number()) |>
+      select(year, what)
+  })
 ```
 
 
-# Personal
-## Skills & volunteering
+```{r}
+cv_heading("# Personal", any(cv_entries$type == "volunteering", na.rm = TRUE))
+```
 ```{r}
 cv_entries |>
   filter(type == 'volunteering') |>
@@ -231,5 +247,5 @@ cv_entries |>
   mutate(what = ifelse(!is.na(additional_info), str_c(what, "<br>", additional_info), what)) |>
   arrange(desc(date_end)) |> 
   select(year, what) |>
-  kable(escape = FALSE) 
+  cv_section("## Skills & volunteering", escape = FALSE)
 ```
