@@ -4,6 +4,10 @@ output:
     css: css/website-cv.css
     toc: true
     toc_float: true
+params:
+  cv_entries_file: "cv_data.xlsx"
+  publications_file: "cv_data.xlsx"
+  csv_delim: ","
 ---
 
 ```{r setup, include=FALSE}
@@ -17,9 +21,9 @@ library(lubridate)
 library(readxl)
 source("R/utility-functions.R")
 
-cv_entries <- read_excel("cv_data.xlsx", sheet = "cv_entries") |> 
+cv_entries <- read_cv_table(params$cv_entries_file, "cv_entries", params$csv_delim) |>
   mutate(year = year(date))
-publications <- read_excel("cv_data.xlsx", sheet = "publications") |> 
+publications <- read_cv_table(params$publications_file, "publications", params$csv_delim) |>
   mutate(year = year(date))
 ```
 

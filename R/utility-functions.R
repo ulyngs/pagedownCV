@@ -1,3 +1,14 @@
+# Read a CV table from a workbook sheet or a delimited CSV file.
+read_cv_table <- function(file, sheet, delim = ",") {
+  if (tolower(tools::file_ext(file)) == "csv") {
+    # An end date can be a date, "present", or empty.
+    col_types <- if (sheet == "cv_entries") readr::cols(date_end = readr::col_character())
+    readr::read_delim(file, delim = delim, trim_ws = TRUE, col_types = col_types)
+  } else {
+    readxl::read_excel(file, sheet = sheet)
+  }
+}
+
 # add a column 'number' that counts entries in order of date -- adds leading zero, and optionally a letter
 add_leading_zeroes_and_letter <- function(cv_entries_tibble, letter_to_pad = ""){
   if(nrow(cv_entries_tibble) > 9){
