@@ -19,6 +19,19 @@ Open and knit one of the .Rmd files:
 - [**cv-website.Rmd**](https://ulyngs.github.io/pagedownCV/examples/cv-website.html) (creates an HTML file when knit; example of a CV laid out as it might be used on a website) \
   <img src="examples/cv-website.jpg" width="60%"/>
 
+### Using CSV files
+
+Set the data file paths in the template's YAML parameters to use CSV exports. Keep the column names from the workbook sheets and use `YYYY-MM-DD` for dates. You can also set `date_end` to `present` or leave it empty. For semicolon-delimited files, use the following settings.
+
+```yaml
+params:
+  cv_entries_file: "cv_entries.csv"
+  publications_file: "publications.csv"
+  csv_delim: ";"
+```
+
+The default delimiter for CSV inputs is a comma. You can use a CSV for one table and the corresponding sheet in `cv_data.xlsx` for the other.
+
 ## Fiddling with page breaks
 
 In both the Academic CV and the 2-column CV, you can write
